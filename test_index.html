@@ -1,0 +1,121 @@
+<header style="background:#004080;color:#fff;padding:1rem;text-align:center;font-family:Arial,sans-serif;">
+  <h1>Carpool App Smoke Test</h1>
+  <p style="margin:0.25rem 0 0;font-weight:400;font-size:1rem;">Verifying UI and server rendering</p>
+</header>
+
+<main style="max-width:600px;margin:2rem auto;padding:1rem;font-family:Arial,sans-serif;line-height:1.5;color:#222;">
+  <section aria-labelledby="status-heading" style="border:1px solid #ccc;border-radius:8px;padding:1rem;background:#f9f9f9;">
+    <h2 id="status-heading" style="font-size:1.25rem;margin-top:0;">Server Status</h2>
+    <p id="server-status" role="status" aria-live="polite" style="font-weight:bold;color:#007700;">Checking server connectivity...</p>
+    <button id="refresh-status" type="button" aria-label="Refresh server status" style="margin-top:1rem;padding:0.5rem 1rem;background:#004080;color:#fff;border:none;border-radius:4px;cursor:pointer;">
+      Refresh Status
+    </button>
+  </section>
+
+  <section aria-labelledby="ui-test-heading" style="margin-top:2rem;">
+    <h2 id="ui-test-heading" style="font-size:1.25rem;margin-bottom:0.5rem;">UI Interaction Test</h2>
+    <form id="ride-search-form" aria-describedby="form-instructions" style="display:flex;flex-direction:column;gap:0.75rem;max-width:400px;">
+      <p id="form-instructions" style="font-size:0.9rem;color:#555;">Simulate a ride search to verify UI responsiveness.</p>
+      <label for="origin-input" style="font-weight:600;">Origin</label>
+      <input type="text" id="origin-input" name="origin" placeholder="Enter origin" autocomplete="off" required style="padding:0.5rem;border:1px solid #ccc;border-radius:4px;">
+
+      <label for="destination-input" style="font-weight:600;">Destination</label>
+      <input type="text" id="destination-input" name="destination" placeholder="Enter destination" autocomplete="off" required style="padding:0.5rem;border:1px solid #ccc;border-radius:4px;">
+
+      <label for="date-input" style="font-weight:600;">Date</label>
+      <input type="date" id="date-input" name="date" required style="padding:0.5rem;border:1px solid #ccc;border-radius:4px;">
+
+      <button type="submit" style="padding:0.5rem 1rem;background:#004080;color:#fff;border:none;border-radius:4px;cursor:pointer;">
+        Search Rides
+      </button>
+    </form>
+
+    <div id="search-results" aria-live="polite" style="margin-top:1rem;min-height:3rem;color:#004080;font-weight:600;"></div>
+  </section>
+</main>
+
+<footer style="text-align:center;padding:1rem 0;color:#666;font-family:Arial,sans-serif;font-size:0.9rem;border-top:1px solid #ddd;">
+  &copy; 2024 Carpool App Smoke Test
+</footer>
+
+<style>
+  button:focus,
+  input:focus {
+    outline: 3px solid #0059b3;
+    outline-offset: 2px;
+  }
+  button:disabled {
+    background: #999;
+    cursor: not-allowed;
+  }
+</style>
+
+<script>
+  (function() {
+    const serverStatusEl = document.getElementById('server-status');
+    const refreshBtn = document.getElementById('refresh-status');
+    const searchForm = document.getElementById('ride-search-form');
+    const searchResults = document.getElementById('search-results');
+
+    // Simulate server connectivity check with fetch to root endpoint
+    async function checkServerStatus() {
+      serverStatusEl.textContent = 'Checking server connectivity...';
+      serverStatusEl.style.color = '#007700';
+      refreshBtn.disabled = true;
+      try {
+        const response = await fetch('/', { method: 'HEAD', cache: 'no-store' });
+        if (response.ok) {
+          serverStatusEl.textContent = 'Server is reachable and responding.';
+          serverStatusEl.style.color = '#007700';
+        } else {
+          serverStatusEl.textContent = `Server responded with status: ${response.status}`;
+          serverStatusEl.style.color = '#b33';
+        }
+      } catch (error) {
+        serverStatusEl.textContent = 'Unable to reach server. Please check backend.';
+        serverStatusEl.style.color = '#b33';
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    }
+
+    // Handle ride search form submission with realistic UI feedback
+    searchForm.addEventListener('submit', function(event) {
+      event.preventDefault();
+      searchResults.textContent = '';
+      const origin = searchForm.origin.value.trim();
+      const destination = searchForm.destination.value.trim();
+      const date = searchForm.date.value;
+
+      if (!origin || !destination || !date) {
+        searchResults.textContent = 'Please fill in all fields.';
+        searchResults.style.color = '#b33';
+        return;
+      }
+
+      searchResults.style.color = '#004080';
+      searchResults.textContent = 'Searching for rides...';
+
+      // Simulate async search with timeout
+      setTimeout(() => {
+        // Simulated search results
+        const ridesFound = Math.floor(Math.random() * 5); // 0 to 4 rides
+        if (ridesFound === 0) {
+          searchResults.textContent = `No rides found from ${origin} to ${destination} on ${date}.`;
+          searchResults.style.color = '#b33';
+        } else {
+          searchResults.innerHTML = `
+            Found ${ridesFound} ride${ridesFound > 1 ? 's' : ''} from <strong>${origin}</strong> to <strong>${destination}</strong> on <strong>${date}</strong>.
+            <ul style="margin-top:0.5rem;padding-left:1.25rem;color:#004080;">
+              ${Array.from({length: ridesFound}).map((_, i) => `<li>Ride option ${i + 1}: Seats available - ${Math.floor(Math.random() * 4) + 1}</li>`).join('')}
+            </ul>
+          `;
+        }
+      }, 1000);
+    });
+
+    // Initial server status check on page load
+    window.addEventListener('load', checkServerStatus);
+    refreshBtn.addEventListener('click', checkServerStatus);
+  })();
+</script>
